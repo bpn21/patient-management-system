@@ -1,0 +1,30 @@
+services:
+  db:
+    container_name: patient_mgmt_db
+    image: postgres:16-alpine
+    ports:
+      - 5434:5432
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    container_name: patient_mgmt
+    build:
+      context: ./backend/src
+      dockerfile: Dockerfile
+    hostname: backend
+    command: flask --app run.py run --host=backend --port=5000
+    depends_on:
+      - db
+    volumes:
+      - ./backend/src:/app
+    env_file:
+      - .env
+
+    ports:
+      - 5000:5000
+
+volumes:
+  postgres_data:
