@@ -18,7 +18,7 @@ jobs:
         uses: docker/metadata-action@v3
         with:
           images: |
-            bpn21/patient-management-backend
+            bpng21/patient-management-backend
           tags: |
             type=ref,event=branch
             type=sha
