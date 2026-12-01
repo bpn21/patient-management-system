@@ -9,4 +9,4 @@ if [ $# -gt 0 ]; then
   exec "$@"
 fi
 
-exec flask --app run.py run --host="${FLASK_RUN_HOST:-127.0.0.1}" --port="${FLASK_RUN_PORT:-5000}"
+exec gunicorn run:app --bind :5000 --workers 2 --timeout 120
