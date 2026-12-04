@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timezone
+from sqlalchemy import or_
 
 from app.models.patient import BloodGroup, Patient, PatientStatus, db, utc_now_nativ
 
@@ -98,6 +99,62 @@ def validate_payload(data, allow_id: bool):
 
 def get_all_patients():
     return Patient.query.order_by(Patient.id.asc()).all()
+
+
+def get_cursor_patients(
+    search=None,
+    cursor=None,
+    limit=5,
+    direction="next",
+):
+    limit = max(1, min(int(limit or 5), 100))
+    direction = direction if direction in ("next", "prev") else "next"
+
+    query = Patient.query
+
+    if isinstance(search, str) and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Patient.name.ilike(term),
+                Patient.notes.ilike(term),
+            )
+        )
+
+    if cursor is not None and direction == "prev":
+        rows = (
+            query.filter(Patient.id < cursor)
+            .order_by(Patient.id.desc())
+            .limit(limit + 1)
+            .all()
+        )
+        has_prev = len(rows) > limit
+        items = rows[:limit]
+        items.reverse()
+        has_next = bool(items and query.filter(Patient.id > items[-1].id).first())
+    elif cursor is not None and direction == "next":
+        rows = (
+            query.filter(Patient.id > cursor)
+            .order_by(Patient.id.asc())
+            .limit(limit + 1)
+            .all()
+        )
+        has_next = len(rows) > limit
+        items = rows[:limit]
+        has_prev = bool(items and query.filter(Patient.id < items[0].id).first())
+    else:
+        rows = query.order_by(Patient.id.asc()).limit(limit + 1).all()
+        has_next = len(rows) > limit
+        items = rows[:limit]
+        has_prev = False
+
+    return {
+        "items": [p.to_dict() for p in items],
+        "next_cursor": items[-1].id if items else None,
+        "prev_cursor": items[0].id if items else None,
+        "has_next": has_next,
+        "has_prev": has_prev,
+    }
 
 
 def get_patient_by_id(patient_id):
