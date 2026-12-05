@@ -61,15 +61,16 @@ def validate_patient(data, allow_id: bool):
 
     if name is None:
         raise ValidationError("Missing required field: name")
+
     if not isinstance(name, str):
         raise ValidationError("'name' must be a string.")
-    if not name.strip():
-        raise ValidationError("'name' cannot be empty.")
+
     if len(name.strip()) > 100:
         raise ValidationError("'name' must not exceed 100 characters.")
 
     if age is None:
         raise ValidationError("Missing required field: age")
+
     if not isinstance(age, int) or isinstance(age, bool):
         raise ValidationError("'age' must be an integer.")
 
