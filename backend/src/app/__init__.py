@@ -13,6 +13,7 @@ try:
     from dotenv import load_dotenv
 
     load_dotenv()
+    print("env loaded")
 except ImportError:
     print("Could not load .env file")
 
@@ -22,7 +23,7 @@ migrate = Migrate()
 def create_app():
     app = Flask(__name__)
 
-    cors_origins = os.getenv("CORS_ORIGINS", "")
+    cors_origins = os.getenv("CORS_ORIGINS", "https://pms.recordinvoice.com")
     allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
     CORS(app, origins=allowed_origins)
 
