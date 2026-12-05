@@ -1,8 +1,7 @@
-import logging
 from datetime import datetime, timezone
 from sqlalchemy import or_
-
 from app.models.patient import BloodGroup, Patient, PatientStatus, db, utc_now_nativ
+from app.validate import validate_payload
 
 ALLOWED_BLOOD_GROUPS = [bg.value for bg in BloodGroup]
 
@@ -45,56 +44,6 @@ def evaluate_patient_status(patient) -> str:
         return PatientStatus.CHECKED.value
 
     return PatientStatus.PENDING.value
-
-
-def validate_payload(data, allow_id: bool):
-    if not isinstance(data, dict):
-        raise ValueError("Payload must be a JSON object.")
-
-    if not allow_id and "id" in data:
-        raise ValueError("Client-supplied 'id' is not allowed.")
-
-    required_fields = ("name", "age", "check_datetime")
-    for field in required_fields:
-        if field not in data or data[field] is None:
-            raise ValueError(f"Missing required field: {field}")
-
-    if not isinstance(data["name"], str):
-        raise ValueError("'name' must be a string.")
-    if len(data["name"]) > 100:
-        raise ValueError("'name' must not exceed 100 characters.")
-
-    if not isinstance(data["age"], int) or isinstance(data["age"], bool):
-        raise ValueError("'age' must be an integer.")
-
-    notes = data.get("notes")
-    if notes is not None and not isinstance(notes, str):
-        raise ValueError("'notes' must be a string.")
-
-    blood_group = data.get("blood_group")
-    if blood_group is not None:
-        if not isinstance(blood_group, str) or blood_group not in ALLOWED_BLOOD_GROUPS:
-            raise ValueError(
-                f"Invalid blood_group. Allowed: {', '.join(ALLOWED_BLOOD_GROUPS)}"
-            )
-        blood_group_enum = BloodGroup(blood_group)
-    else:
-        blood_group_enum = None
-
-    try:
-        check_dt = parse_iso_utc(data["check_datetime"])
-    except ValueError:
-        raise ValueError("'check_datetime' must be a valid ISO 8601 datetime.")
-
-    prepared = {
-        "name": data["name"],
-        "age": data["age"],
-        "blood_group": blood_group_enum,
-        "notes": notes,
-        "check_datetime": check_dt,
-    }
-    prepared["status"] = PatientStatus(evaluate_patient_status(prepared))
-    return prepared
 
 
 def get_all_patients():
@@ -218,7 +167,6 @@ def batch_upsert_patients(items):
             failed.append({"item": item, "reason": str(exc)})
         except Exception:
             db.session.rollback()
-            logging.exception("Database error during batch_upsert_patients")
             failed.append({"item": item, "reason": "Database error while saving item."})
 
     return {"success": success, "failed": failed}
