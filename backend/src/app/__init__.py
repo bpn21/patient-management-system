@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from flask import Flask
 from flask_cors import CORS
@@ -12,10 +13,9 @@ from app.resources.patient_resource import ns as patient_ns
 try:
     from dotenv import load_dotenv
 
-    load_dotenv()
-    print("env loaded")
+    load_dotenv(Path("/etc/secrets/.env"), override=False)
 except ImportError:
-    print("Could not load .env file")
+    pass
 
 migrate = Migrate()
 
@@ -23,7 +23,7 @@ migrate = Migrate()
 def create_app():
     app = Flask(__name__)
 
-    cors_origins = os.getenv("CORS_ORIGINS", "https://pms.recordinvoice.com")
+    cors_origins = os.getenv("CORS_ORIGINS")
     allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
     CORS(app, origins=allowed_origins)
 
