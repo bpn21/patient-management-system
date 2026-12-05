@@ -73,8 +73,10 @@ def validate_patient(data, allow_id: bool):
     if not isinstance(age, int) or isinstance(age, bool):
         raise ValidationError("'age' must be an integer.")
 
-    if notes is not None and not isinstance(notes, str):
-        raise ValidationError("'notes' must be a string.")
+    if notes is not None:
+        if not isinstance(notes, str):
+            raise ValidationError("'notes' must be a string.")
+        notes = notes.strip() or None
 
     blood_group_enum = None
     if blood_group is not None:
