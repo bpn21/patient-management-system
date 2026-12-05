@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import Flask
 from flask_cors import CORS
@@ -25,7 +26,11 @@ def create_app():
     app = Flask(__name__)
 
     cors_origins = os.getenv("CORS_ORIGINS")
-    allowed_origins = [o.strip() for o in cors_origins.split(",") if o.strip()]
+    allowed_origins = [
+        o.strip().strip('"').strip("'").rstrip("/")
+        for o in cors_origins.split(",")
+        if o.strip()
+    ]
     CORS(app, origins=allowed_origins)
 
     database_uri = os.getenv("DATABASE_URL")
