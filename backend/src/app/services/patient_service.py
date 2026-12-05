@@ -1,49 +1,7 @@
-from datetime import datetime, timezone
 from sqlalchemy import or_
-from app.models.patient import BloodGroup, Patient, PatientStatus, db, utc_now_nativ
-from app.validate import validate_payload
-
-ALLOWED_BLOOD_GROUPS = [bg.value for bg in BloodGroup]
-
-
-def parse_iso_utc(dt_str):
-    if not isinstance(dt_str, str) or not dt_str.strip():
-        raise ValueError("'check_datetime' must be a valid ISO 8601 datetime.")
-
-    dt = datetime.fromisoformat(dt_str.replace("Z", "+00:00"))
-    if dt.tzinfo is not None:
-        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
-    return dt
-
-
-def evaluate_patient_status(patient) -> str:
-    if isinstance(patient, dict):
-        age = patient.get("age")
-        name = patient.get("name")
-        check_dt = patient.get("check_datetime")
-        notes = patient.get("notes")
-    else:
-        age = patient.age
-        name = patient.name
-        check_dt = patient.check_datetime
-        notes = patient.notes
-
-    if isinstance(check_dt, str):
-        check_dt = parse_iso_utc(check_dt)
-
-    if age < 0 or age > 120:
-        return PatientStatus.FAILED.value
-
-    if len(name) < 2 or any(char.isdigit() for char in name):
-        return PatientStatus.FAILED.value
-
-    if check_dt > utc_now_nativ():
-        return PatientStatus.FAILED.value
-
-    if notes and "urgent" in notes.lower():
-        return PatientStatus.CHECKED.value
-
-    return PatientStatus.PENDING.value
+from app.exception import ValidationError
+from app.models.patient import Patient, db, utc_now_nativ
+from app.validate import validate_patient
 
 
 def get_all_patients():
@@ -111,7 +69,7 @@ def get_patient_by_id(patient_id):
 
 
 def create_patient(data):
-    validated_data = validate_payload(data, allow_id=False)
+    validated_data = validate_patient(data, allow_id=False)
     patient = Patient(**validated_data)
     db.session.add(patient)
     db.session.commit()
@@ -119,7 +77,7 @@ def create_patient(data):
 
 
 def update_patient(patient: Patient, data):
-    validated_data = validate_payload(data, allow_id=True)
+    validated_data = validate_patient(data, allow_id=True)
     patient.name = validated_data["name"]
     patient.age = validated_data["age"]
     patient.blood_group = validated_data["blood_group"]
@@ -162,7 +120,7 @@ def batch_upsert_patients(items):
             else:
                 created = create_patient(item)
                 success.append(created.to_dict())
-        except ValueError as exc:
+        except (ValidationError, ValueError) as exc:
             db.session.rollback()
             failed.append({"item": item, "reason": str(exc)})
         except Exception:

@@ -15,7 +15,7 @@ services:
       context: ./backend/src
       dockerfile: Dockerfile
     hostname: backend
-    command: flask --app run.py run --host=backend --port=5000
+    command: flask --app run.py run --host=backend --port=5000 --reload
     depends_on:
       - db
     volumes:

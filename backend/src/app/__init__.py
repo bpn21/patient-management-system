@@ -5,6 +5,7 @@ from flask_cors import CORS
 from flask_migrate import Migrate
 from flask_restx import Api
 
+from app.exception import AppError, NotFoundError, ValidationError
 from app.models.patient import db
 from app.resources.patient_resource import ns as patient_ns
 
@@ -13,7 +14,7 @@ try:
 
     load_dotenv()
 except ImportError:
-    pass
+    print("Could not load .env file")
 
 migrate = Migrate()
 
@@ -48,6 +49,16 @@ def create_app():
         title="Patient Management API",
         description="API for managing patient records",
     )
+
+    @api.errorhandler(ValidationError)
+    @api.errorhandler(NotFoundError)
+    @api.errorhandler(AppError)
+    def handle_app_error(error):
+        payload = {"message": error.message}
+        if error.errors:
+            payload["errors"] = error.errors
+        return payload, error.status_code
+
     api.add_namespace(patient_ns)
 
     return app
