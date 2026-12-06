@@ -149,6 +149,7 @@ class PatientResource(Resource):
 
 
 @ns.route("/upsert-batch")
+@ns.route("/upload-json")
 class PatientBatchResource(Resource):
     @ns.expect([batch_item_model], validate=False)
     @ns.marshal_with(batch_result_model)

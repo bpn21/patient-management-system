@@ -14,8 +14,9 @@ from app.resources.patient_resource import ns as patient_ns
 try:
     from dotenv import load_dotenv
 
+    root_env = Path(__file__).resolve().parent.parent.parent.parent
+    load_dotenv(root_env, override=False)
     load_dotenv(Path("/etc/secrets/.env"), override=False)
-    print("env loaded")
 except ImportError:
     pass
 

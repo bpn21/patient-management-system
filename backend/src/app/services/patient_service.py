@@ -96,31 +96,36 @@ def delete_patient(patient):
 
 def batch_upsert_patients(items):
     if not isinstance(items, list):
-        raise ValueError("Request body must be a JSON list.")
+        raise ValidationError("Request body must be a JSON list.")
 
-    success, failed = [], []
+    new_patients = []
+    saved_patients = []
+    failed = []
+
     for item in items:
         try:
-            if not isinstance(item, dict):
-                raise ValueError("Each batch item must be a JSON object.")
-
-            if "id" in item:
-                if not isinstance(item["id"], int) or isinstance(item["id"], bool):
-                    raise ValueError("'id' must be an integer.")
-                patient = get_patient_by_id(item["id"])
+            patient_id = item.get("id") if isinstance(item, dict) else None
+            if patient_id is not None:
+                patient = get_patient_by_id(patient_id)
                 if not patient:
                     failed.append({"item": item, "reason": "Patient not found"})
                     continue
-                updated = update_patient(patient, item)
-                success.append(updated.to_dict())
+                data = validate_patient(item, allow_id=True)
+                for key, value in data.items():
+                    setattr(patient, key, value)
+                patient.updated_at = utc_now_nativ()
+                saved_patients.append(patient)
             else:
-                created = create_patient(item)
-                success.append(created.to_dict())
-        except (ValidationError, ValueError) as exc:
-            db.session.rollback()
+                data = validate_patient(item, allow_id=True)
+                patient = Patient(**data)
+                new_patients.append(patient)
+                saved_patients.append(patient)
+        except Exception as exc:
             failed.append({"item": item, "reason": str(exc)})
-        except Exception:
-            db.session.rollback()
-            failed.append({"item": item, "reason": "Database error while saving item."})
 
-    return {"success": success, "failed": failed}
+    if new_patients:
+        db.session.add_all(new_patients)
+    if saved_patients:
+        db.session.commit()
+
+    return {"success": [p.to_dict() for p in saved_patients], "failed": failed}
