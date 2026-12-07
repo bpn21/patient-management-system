@@ -26,27 +26,27 @@ def get_cursor_patients(
 
     if cursor is not None and direction == "prev":
         rows = (
-            query.filter(Patient.id > cursor)
-            .order_by(Patient.id.asc())
+            query.filter(Patient.id < cursor)
+            .order_by(Patient.id.desc())
             .limit(per_page + 1)
             .all()
         )
         has_prev = len(rows) > per_page
         items = rows[:per_page]
         items.reverse()
-        has_next = bool(items and query.filter(Patient.id < items[-1].id).first())
+        has_next = bool(items and query.filter(Patient.id > items[-1].id).first())
     elif cursor is not None and direction == "next":
         rows = (
-            query.filter(Patient.id < cursor)
-            .order_by(Patient.id.desc())
+            query.filter(Patient.id > cursor)
+            .order_by(Patient.id.asc())
             .limit(per_page + 1)
             .all()
         )
         has_next = len(rows) > per_page
         items = rows[:per_page]
-        has_prev = bool(items and query.filter(Patient.id > items[0].id).first())
+        has_prev = bool(items and query.filter(Patient.id < items[0].id).first())
     else:
-        rows = query.order_by(Patient.id.desc()).limit(per_page + 1).all()
+        rows = query.order_by(Patient.id.asc()).limit(per_page + 1).all()
         has_next = len(rows) > per_page
         items = rows[:per_page]
         has_prev = False
