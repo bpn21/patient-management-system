@@ -117,6 +117,10 @@ Table action (view, edit and delete) is controlled by **Context** (Context Propa
 
 ---
 
+## Frontend CICD
+I have  deployed application to **Render**. which automtically builds the latest **pushes**.
+There is no any reverse proxy, directly accessing the application through Render.
+
 
 
 
