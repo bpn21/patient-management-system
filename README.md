@@ -151,7 +151,7 @@ curl https://patient-management-backend-main.onrender.com/patients
 curl https://patient-management-backend-main.onrender.com/patients?limit=5&search=jane"
 
 # GET one patient by ID
-curl https://https://patient-management-backend-main.onrender.com/patients/1
+curl https://patient-management-backend-main.onrender.com/patients/1
 
 # POST create a patient
 curl -X POST https://patient-management-backend-main.onrender.com/patients \
