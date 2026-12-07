@@ -137,3 +137,51 @@ Table action (view, edit and delete) is controlled by **Context** (Context Propa
 - Live deployment on **Render** + **Neon** serverless PostgreSQL (with `pool_pre_ping=True` and `pool_recycle=300`) and GitHub Actions CI/CD to Docker Hub.
 - DB pooling every `300` seconds makes the connection alive at production.
 - Neon will close the connection if there is no activity for more than 10 minutes.
+
+---
+
+In Addition to the Spec file, here are some API examples (`curl`):
+
+## Live API Examples (`curl`)
+
+```bash
+# GET all patients (with optional cursor pagination & search)
+curl https://pms.recordinvoice.com/patients
+curl "https://pms.recordinvoice.com/patients?limit=5&search=jane"
+
+# GET one patient by ID
+curl https://pms.recordinvoice.com/patients/1
+
+# POST create a patient
+curl -X POST https://pms.recordinvoice.com/patients \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Jane Doe",
+    "age": 42,
+    "notes": "Urgent follow-up",
+    "check_datetime": "2026-11-10T09:30:00Z",
+    "blood_group": "AB+"
+  }'
+
+# PUT full replace an existing patient
+curl -X PUT https://pms.recordinvoice.com/patients/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Jane Doe",
+    "age": 43,
+    "notes": "Routine check",
+    "check_datetime": "2026-11-10T09:30:00Z",
+    "blood_group": "AB+"
+  }'
+
+# DELETE a patient
+curl -X DELETE https://pms.recordinvoice.com/patients/1
+
+# POST batch upsert (create & update)
+curl -X POST https://pms.recordinvoice.com/patients/upsert-batch \
+  -H "Content-Type: application/json" \
+  -d '[
+    { "name": "John Smith", "age": 35, "check_datetime": "2026-11-10T09:30:00Z", "blood_group": "O+" },
+    { "id": 1, "name": "Jane Updated", "age": 44, "notes": "Urgent", "check_datetime": "2026-11-10T09:30:00Z" }
+  ]'
+```
