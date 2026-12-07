@@ -77,25 +77,25 @@ batch_result_model = ns.model(
 @ns.route("")
 class PatientListResource(Resource):
     @ns.param("search", "Optional search text")
-    @ns.param("cursor", "Optional  cursor for pagination")
-    @ns.param("limit", "Optional page")
+    @ns.param("cursor", "Optional cursor for pagination")
+    @ns.param("per_page", "Optional page size")
     @ns.param("direction", "Pagination direction: 'next' or 'prev'")
     def get(self):
         search = request.args.get("search")
         direction = request.args.get("direction", "next")
         cursor_raw = request.args.get("cursor")
-        limit_raw = request.args.get("limit")
+        per_page_raw = request.args.get("per_page")
 
         try:
             cursor = int(cursor_raw) if cursor_raw not in (None, "") else None
-            limit = int(limit_raw) if limit_raw not in (None, "") else 5
+            per_page = int(per_page_raw) if per_page_raw not in (None, "") else 5
         except ValueError:
-            ns.abort(400, "cursor and limit must be integers")
+            ns.abort(400, "cursor and per_page must be integers")
 
         result = patient_service.get_cursor_patients(
             search=search,
             cursor=cursor,
-            limit=limit,
+            per_page=per_page,
             direction=direction,
         )
         return result, 200

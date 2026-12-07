@@ -1,16 +1,16 @@
 from sqlalchemy import or_
 from app.exception import ValidationError
-from app.models.patient import Patient, db, utc_now_nativ
+from app.models.patient import Patient, db, utc_now_naive
 from app.validate import validate_patient
 
 
 def get_cursor_patients(
     search=None,
     cursor=None,
-    limit=5,
+    per_page=5,
     direction="next",
 ):
-    limit = max(1, min(int(limit or 5), 100))
+    per_page = max(1, min(int(per_page or 5), 100))
     direction = direction if direction in ("next", "prev") else "next"
 
     query = Patient.query
@@ -28,27 +28,27 @@ def get_cursor_patients(
         rows = (
             query.filter(Patient.id > cursor)
             .order_by(Patient.id.asc())
-            .limit(limit + 1)
+            .limit(per_page + 1)
             .all()
         )
-        has_prev = len(rows) > limit
-        items = rows[:limit]
+        has_prev = len(rows) > per_page
+        items = rows[:per_page]
         items.reverse()
         has_next = bool(items and query.filter(Patient.id < items[-1].id).first())
     elif cursor is not None and direction == "next":
         rows = (
             query.filter(Patient.id < cursor)
             .order_by(Patient.id.desc())
-            .limit(limit + 1)
+            .limit(per_page + 1)
             .all()
         )
-        has_next = len(rows) > limit
-        items = rows[:limit]
+        has_next = len(rows) > per_page
+        items = rows[:per_page]
         has_prev = bool(items and query.filter(Patient.id > items[0].id).first())
     else:
-        rows = query.order_by(Patient.id.desc()).limit(limit + 1).all()
-        has_next = len(rows) > limit
-        items = rows[:limit]
+        rows = query.order_by(Patient.id.desc()).limit(per_page + 1).all()
+        has_next = len(rows) > per_page
+        items = rows[:per_page]
         has_prev = False
 
     return {
@@ -67,30 +67,42 @@ def get_patient_by_id(patient_id):
 def create_patient(data):
     validated_data = validate_patient(data, allow_id=False)
     patient = Patient(**validated_data)
-    db.session.add(patient)
-    db.session.commit()
-    return patient
+    try:
+        db.session.add(patient)
+        db.session.commit()
+        return patient
+    except Exception:
+        db.session.rollback()
+        raise
 
 
 def update_patient(patient: Patient, data):
     validated_data = validate_patient(data, allow_id=True)
-    patient.name = validated_data["name"]
-    patient.age = validated_data["age"]
-    patient.blood_group = validated_data["blood_group"]
-    patient.notes = validated_data["notes"]
-    patient.check_datetime = validated_data["check_datetime"]
-    patient.status = validated_data["status"]
-    patient.updated_at = utc_now_nativ()
-    db.session.commit()
-    return patient
+    try:
+        patient.name = validated_data["name"]
+        patient.age = validated_data["age"]
+        patient.blood_group = validated_data["blood_group"]
+        patient.notes = validated_data["notes"]
+        patient.check_datetime = validated_data["check_datetime"]
+        patient.status = validated_data["status"]
+        patient.updated_at = utc_now_naive()
+        db.session.commit()
+        return patient
+    except Exception:
+        db.session.rollback()
+        raise
 
 
 def delete_patient(patient):
     if isinstance(patient, int):
         patient = get_patient_by_id(patient)
     if patient:
-        db.session.delete(patient)
-        db.session.commit()
+        try:
+            db.session.delete(patient)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
     return patient
 
 
@@ -98,13 +110,16 @@ def batch_upsert_patients(items):
     if not isinstance(items, list):
         raise ValidationError("Request body must be a JSON list.")
 
-    new_patients = []
     saved_patients = []
     failed = []
 
     for item in items:
         try:
-            patient_id = item.get("id") if isinstance(item, dict) else None
+            if not isinstance(item, dict):
+                failed.append({"item": item, "reason": "Item must be a JSON object."})
+                continue
+
+            patient_id = item.get("id")
             if patient_id is not None:
                 patient = get_patient_by_id(patient_id)
                 if not patient:
@@ -113,19 +128,17 @@ def batch_upsert_patients(items):
                 data = validate_patient(item, allow_id=True)
                 for key, value in data.items():
                     setattr(patient, key, value)
-                patient.updated_at = utc_now_nativ()
-                saved_patients.append(patient)
+                patient.updated_at = utc_now_naive()
+                db.session.commit()
+                saved_patients.append(patient.to_dict())
             else:
                 data = validate_patient(item, allow_id=True)
                 patient = Patient(**data)
-                new_patients.append(patient)
-                saved_patients.append(patient)
+                db.session.add(patient)
+                db.session.commit()
+                saved_patients.append(patient.to_dict())
         except Exception as exc:
+            db.session.rollback()
             failed.append({"item": item, "reason": str(exc)})
 
-    if new_patients:
-        db.session.add_all(new_patients)
-    if saved_patients:
-        db.session.commit()
-
-    return {"success": [p.to_dict() for p in saved_patients], "failed": failed}
+    return {"success": saved_patients, "failed": failed}

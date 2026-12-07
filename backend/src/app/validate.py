@@ -1,39 +1,10 @@
 from datetime import datetime, timezone
 
 from app.exception import ValidationError
-from app.models.patient import BloodGroup, PatientStatus, utc_now_nativ
+from app.models.patient import BloodGroup, PatientStatus
+from app.services.status_rules import evaluate_patient_status
 
 ALLOWED_BLOOD_GROUPS = [bg.value for bg in BloodGroup]
-
-
-def evaluate_patient_status(patient) -> str:
-    if isinstance(patient, dict):
-        age = patient.get("age")
-        name = patient.get("name")
-        check_dt = patient.get("check_datetime")
-        notes = patient.get("notes")
-    else:
-        age = patient.age
-        name = patient.name
-        check_dt = patient.check_datetime
-        notes = patient.notes
-
-    if isinstance(check_dt, str):
-        check_dt = parse_iso_utc(check_dt)
-
-    if age < 0 or age > 120:
-        return PatientStatus.FAILED.value
-
-    if len(name.strip()) < 2 or any(char.isdigit() for char in name):
-        return PatientStatus.FAILED.value
-
-    if check_dt > utc_now_nativ():
-        return PatientStatus.FAILED.value
-
-    if notes and "urgent" in notes.lower():
-        return PatientStatus.CHECKED.value
-
-    return PatientStatus.PENDING.value
 
 
 def parse_iso_utc(dt_str):
@@ -51,7 +22,7 @@ def validate_patient(data, allow_id: bool):
         raise ValidationError("Payload must be a JSON object.")
 
     if not allow_id and "id" in data:
-        raise ValidationError("‘id’ is not allowed.")
+        raise ValidationError("'id' is not allowed.")
 
     name = data.get("name")
     age = data.get("age")

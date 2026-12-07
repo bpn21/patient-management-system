@@ -22,7 +22,7 @@ class PatientStatus(str, enum.Enum):
     FAILED = "Failed"
 
 
-def utc_now_nativ():
+def utc_now_naive():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -38,12 +38,12 @@ class Patient(db.Model):
     status = db.Column(
         db.Enum(PatientStatus), nullable=False, default=PatientStatus.PENDING
     )
-    created_at = db.Column(db.DateTime, nullable=False, default=utc_now_nativ)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now_naive)
     updated_at = db.Column(
         db.DateTime,
         nullable=False,
-        default=utc_now_nativ,
-        onupdate=utc_now_nativ,
+        default=utc_now_naive,
+        onupdate=utc_now_naive,
     )
 
     def to_dict(self):
