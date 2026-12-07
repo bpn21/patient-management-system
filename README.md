@@ -46,7 +46,8 @@ docker exec -it patient_mgmt /bin/sh   # or /bin/bash
 
 - `exec`: execute
 - `-it`: interactive terminal
-- `patient_mgmt`: the base image defined in `compose.yml` file
+- `patient_mgmt`: the backend container defined in `compose.yml` file
+- `sh/bash`: Shell
 
 ---
 
@@ -146,14 +147,14 @@ In Addition to the Spec file, here are some API examples (`curl`):
 
 ```bash
 # GET all patients (with optional cursor pagination & search)
-curl https://pms.recordinvoice.com/patients
-curl "https://pms.recordinvoice.com/patients?limit=5&search=jane"
+curl https://patient-management-backend-main.onrender.com/patients
+curl https://patient-management-backend-main.onrender.com/patients?limit=5&search=jane"
 
 # GET one patient by ID
 curl https://pms.recordinvoice.com/patients/1
 
 # POST create a patient
-curl -X POST https://pms.recordinvoice.com/patients \
+curl -X POST https://patient-management-backend-main.onrender.com/patients \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Jane Doe",
@@ -164,7 +165,7 @@ curl -X POST https://pms.recordinvoice.com/patients \
   }'
 
 # PUT full replace an existing patient
-curl -X PUT https://pms.recordinvoice.com/patients/1 \
+curl -X PUT https://patient-management-backend-main.onrender.com/patients/1 \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Jane Doe",
@@ -175,10 +176,10 @@ curl -X PUT https://pms.recordinvoice.com/patients/1 \
   }'
 
 # DELETE a patient
-curl -X DELETE https://pms.recordinvoice.com/patients/1
+curl -X DELETE https://patient-management-backend-main.onrender.com/patients/1
 
 # POST batch upsert (create & update)
-curl -X POST https://pms.recordinvoice.com/patients/upsert-batch \
+curl -X POST https://patient-management-backend-main.onrender.com/patients/upsert-batch \
   -H "Content-Type: application/json" \
   -d '[
     { "name": "John Smith", "age": 35, "check_datetime": "2026-11-10T09:30:00Z", "blood_group": "O+" },
