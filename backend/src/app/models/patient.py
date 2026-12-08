@@ -1,6 +1,7 @@
 import enum
 from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import Index
 
 db = SQLAlchemy()
 
@@ -28,6 +29,10 @@ def utc_now_naive():
 
 class Patient(db.Model):
     __tablename__ = "patients"
+    __table_args__ = (
+        Index("ix_patients_name", "name"),
+        Index("ix_patients_notes", "notes"),
+    )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     name = db.Column(db.String(100), nullable=False)
